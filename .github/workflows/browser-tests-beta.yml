@@ -34,12 +34,12 @@ jobs:
           # This version lacks the sandbox setup that the APT-packaged Chrome has,
           # causing crashes on Ubuntu 23.10+ due to AppArmor restrictions.
           # Because of that, install Chrome Beta from Google's official APT repo.
-          wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
-          echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list
-          sudo apt-get update
-          sudo apt-get install -y google-chrome-beta
+          curl -fsSL https://dl.google.com/linux/direct/google-chrome-beta_current_amd64.deb \
+            -o "$RUNNER_TEMP/google-chrome-beta.deb"
+          sudo apt-get install -y "$RUNNER_TEMP/google-chrome-beta.deb"
 
       - name: Install ChromeDriver Beta
+        shell: bash
         run: |
           # ChromeDriver is not available in the APT repo, so let's install
           # it using `@puppeteer/browsers`.
@@ -89,8 +89,10 @@ jobs:
           cache-dependency-path: '**/package-lock.json'
 
       - name: Install Firefox Beta
+        shell: bash
         run: |
-          wget --no-verbose "https://download.mozilla.org/?product=firefox-beta-latest-ssl&lang=en-US&os=linux64" -O - | tar -Jx -C "$HOME"
+          curl -fsSL "https://download.mozilla.org/?product=firefox-beta-latest-ssl&lang=en-US&os=linux64" \
+            | tar -Jx -C "$HOME"
 
       - name: Set Firefox Beta as default
         run: |
