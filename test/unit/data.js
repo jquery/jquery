@@ -838,8 +838,8 @@ QUnit.test( ".removeData should not throw exceptions. (trac-10080)", function( a
 	var done = assert.async();
 	assert.expect( 1 );
 	var frame = jQuery( "#loadediframe" );
-	jQuery( frame[ 0 ].contentWindow ).on( "unload", function() {
-		assert.ok( true, "called unload" );
+	jQuery( frame[ 0 ].contentWindow ).one( "beforeunload", function() {
+		assert.ok( true, "called beforeunload" );
 		done();
 	} );
 
