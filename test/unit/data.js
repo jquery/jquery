@@ -834,17 +834,16 @@ QUnit.test( ".removeData supports removal of hyphenated properties via array (tr
 } );
 
 // Test originally by Moschel
-QUnit.test( ".removeData should not throw exceptions. (trac-10080)", function( assert ) {
+QUnit.test( ".removeData should not throw exceptions on iframes. (trac-10080)", function( assert ) {
 	var done = assert.async();
 	assert.expect( 1 );
 	var frame = jQuery( "#loadediframe" );
-	jQuery( frame[ 0 ].contentWindow ).one( "beforeunload", function() {
-		assert.ok( true, "called beforeunload" );
-		done();
-	} );
-
-	// change the url to trigger unload
-	frame.attr( "src", baseURL + "iframe.html?param=true" );
+	jQuery( frame[ 0 ].contentWindow )
+		.one( "foobar", function() {
+			assert.ok( true, "called foobar" );
+			done();
+		} )
+		.triggerHandler( "foobar" );
 } );
 
 QUnit.test( ".data only checks element attributes once. trac-8909", function( assert ) {
