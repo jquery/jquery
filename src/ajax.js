@@ -1,5 +1,6 @@
 import { jQuery } from "./core.js";
 import { createElement } from "./var/createElement.js";
+import { hasOwn } from "./var/hasOwn.js";
 import { rnothtmlwhite } from "./var/rnothtmlwhite.js";
 import { location } from "./ajax/var/location.js";
 import { nonce } from "./ajax/var/nonce.js";
@@ -118,7 +119,17 @@ function ajaxExtend( target, src ) {
 
 	for ( key in src ) {
 		if ( src[ key ] !== undefined ) {
-			( flatOptions[ key ] ? target : ( deep || ( deep = {} ) ) )[ key ] = src[ key ];
+
+			// Prevent Object.prototype pollution
+			if ( key === "__proto__" ) {
+				continue;
+			}
+
+			// Only own entries of `flatOptions` mark an option as flat;
+			// inherited names like "constructor" are regular options
+			( hasOwn.call( flatOptions, key ) && flatOptions[ key ] ?
+				target :
+				( deep || ( deep = {} ) ) )[ key ] = src[ key ];
 		}
 	}
 	if ( deep ) {
