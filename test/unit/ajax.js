@@ -3544,6 +3544,20 @@ QUnit.module( "ajax", {
 
 //----------- jQuery.ajaxSetup()
 
+	QUnit.test( "jQuery.ajaxSetup() - prototype pollution", function( assert ) {
+		assert.expect( 3 );
+
+		jQuery.ajaxSetup(
+			JSON.parse( "{\"__proto__\": {\"_customTestSetting\": \"polluted\"}}" ) );
+
+		assert.strictEqual( Object.getPrototypeOf( jQuery.ajaxSettings ), Object.prototype,
+			"prototype of jQuery.ajaxSettings not replaced" );
+		assert.ok( !( "_customTestSetting" in jQuery.ajaxSettings ),
+			"jQuery.ajaxSettings not polluted" );
+		assert.ok( !( "_customTestSetting" in jQuery.ajaxSetup( {}, {} ) ),
+			"settings built from jQuery.ajaxSettings not polluted" );
+	} );
+
 	QUnit.test( "jQuery.ajaxSetup()", function( assert ) {
 		assert.expect( 1 );
 		var done = assert.async();
