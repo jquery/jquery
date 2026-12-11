@@ -343,6 +343,34 @@ QUnit.test( "css(String, Object) with negative values", function( assert ) {
 	assert.equal( jQuery( "#nothiddendiv" ).css( "left" ), "-20px", "Ensure negative left values work." );
 } );
 
+QUnit.test( "css() negative padding and borderWidth values are clipped to zero (gh-2700)", function( assert ) {
+	assert.expect( 4 );
+
+	// Negative padding values are not valid CSS; the padding shorthand
+	// is clipped to zero by setPositiveNumber in src/css.js.
+	jQuery( "#nothiddendiv" ).css( "padding", "10px" );
+	jQuery( "#nothiddendiv" ).css( "padding", "-10px" );
+	assert.equal( jQuery( "#nothiddendiv" ).css( "paddingTop" ), "0px",
+		"Ensure negative padding is clipped to zero." );
+
+	jQuery( "#nothiddendiv" ).css( "padding", -20 );
+	assert.equal( jQuery( "#nothiddendiv" ).css( "paddingRight" ), "0px",
+		"Ensure negative numeric padding is clipped to zero." );
+
+	// border-style needs to be set for the computed border width
+	// to be reported in browsers.
+	jQuery( "#nothiddendiv" ).css( "border-style", "solid" );
+	jQuery( "#nothiddendiv" ).css( "borderWidth", "5px" );
+	jQuery( "#nothiddendiv" ).css( "borderWidth", "-5px" );
+	assert.equal( jQuery( "#nothiddendiv" ).css( "borderTopWidth" ), "0px",
+		"Ensure negative borderWidth is clipped to zero." );
+
+	jQuery( "#nothiddendiv" ).css( "borderWidth", "5px" );
+	jQuery( "#nothiddendiv" ).css( "borderWidth", "-=10px" );
+	assert.equal( jQuery( "#nothiddendiv" ).css( "borderLeftWidth" ), "0px",
+		"Ensure borderWidth reduced below zero by a relative value is clipped to zero." );
+} );
+
 QUnit.test( "css(Array)", function( assert ) {
 	assert.expect( 2 );
 
