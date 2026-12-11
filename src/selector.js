@@ -48,6 +48,11 @@ var i,
 	// Leading and non-escaped trailing whitespace, capturing some non-whitespace characters preceding the latter
 	rwhitespace = new RegExp( whitespace + "+", "g" ),
 
+	// A value that is not a single word, i.e. empty or containing whitespace.
+	// `[attr~=value]` with such a value represents nothing.
+	// https://www.w3.org/TR/selectors-4/#attribute-representation
+	rnotWord = new RegExp( "^$|" + whitespace ),
+
 	ridentifier = new RegExp( "^" + identifier + "$" ),
 
 	matchExpr = jQuery.extend( {
@@ -469,6 +474,15 @@ jQuery.expr = {
 		},
 
 		ATTR: function( name, operator, check ) {
+
+			// `preFilter.ATTR` pads a `~=` value with a single space on each
+			// side; the spec constrains the value itself.
+			if ( operator === "~=" && rnotWord.test( check.slice( 1, -1 ) ) ) {
+				return function() {
+					return false;
+				};
+			}
+
 			return function( elem ) {
 				var result = jQuery.attr( elem, name );
 
