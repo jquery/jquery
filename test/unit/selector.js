@@ -753,6 +753,34 @@ QUnit.test( "attributes - whitespace list includes", function( assert ) {
 	assert.t( "string found at the end", "input[data-15233~='baz']", [ "t15233-triple" ] );
 } );
 
+QUnit.test( "attributes - whitespace list includes, unmatchable values", function( assert ) {
+	assert.expect( 6 );
+
+	// Per the CSS spec, `[attr~=value]` represents nothing when the value is
+	// empty or contains whitespace. Use a seeded set to exercise the matcher
+	// rather than `querySelectorAll`.
+	// https://www.w3.org/TR/selectors-4/#attribute-representation
+	var empty = jQuery( "<input/>" ).attr( "data-attr", "" )[ 0 ],
+		single = jQuery( "<input/>" ).attr( "data-attr", "foo" )[ 0 ],
+		multiple = jQuery( "<input/>" ).attr( "data-attr", "foo bar" )[ 0 ],
+		els = jQuery( [ empty, single, multiple ] );
+
+	assert.deepEqual( els.filter( "[data-attr~='']" ).get(), [],
+		"empty value matches nothing" );
+	assert.deepEqual( els.filter( "[data-attr~='foo bar']" ).get(), [],
+		"value with whitespace matches nothing" );
+	assert.deepEqual( els.filter( "[data-attr~='foo\\ bar']" ).get(), [],
+		"value with escaped whitespace matches nothing" );
+	assert.deepEqual( els.filter( "[data-attr~='\\20']" ).get(), [],
+		"value that is a whitespace escape matches nothing" );
+	assert.deepEqual( els.filter( "[data-attr~='foo']" ).get(), [ single, multiple ],
+		"single-word value still matches" );
+
+	// The single-element path goes through native `matches`; it must agree.
+	assert.strictEqual( jQuery( multiple ).is( "[data-attr~='foo bar']" ), false,
+		"matcher and native agree on a value with whitespace" );
+} );
+
 QUnit.test( "attributes - hyphen-prefix matches", function( assert ) {
 	assert.expect( 3 );
 
