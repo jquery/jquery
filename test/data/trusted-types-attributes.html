@@ -16,19 +16,31 @@
 		try {
 			elem = jQuery( "<script><\/script>" )
 				.attr( "src", getTrustedScriptUrlWrapper( "trusted-types-attributes.js" ) );
-			elem.appendTo( document.body );
 
 			results.push( {
 				actual: elem.attr( "src" ),
 				expected: "trusted-types-attributes.js",
 				message: messagePrefix + ": script URL properly set"
 			} );
+
+			// The script must not only be inserted but also executed,
+			// even under Trusted Types enforcement (gh-4963).
+			elem.on( "load error", function() {
+				results.push( {
+					actual: window.testMessage,
+					expected: "script run",
+					message: messagePrefix + ": script executed"
+				} );
+				startIframeTest( results );
+			} );
+			elem.appendTo( document.body );
 		} catch ( e ) {
 			results.push( {
 				actual: "error thrown",
 				expected: "",
 				message: messagePrefix + ": error has been thrown"
 			} );
+			startIframeTest( results );
 		}
 	}
 
@@ -54,8 +66,6 @@
 			};
 		} );
 	}
-
-	startIframeTest( results );
 </script>
 </body>
 </html>

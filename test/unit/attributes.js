@@ -1884,12 +1884,12 @@ QUnit.test( "false setter removes non-ARIA attrs (gh-5388)", function( assert ) 
 // Browsers with no TrustedScriptURL support still run tests on object wrappers with
 // a proper `toString` function.
 testIframe(
-	"Basic TrustedScriptURL support (gh-4948)",
+	"Basic TrustedScriptURL support (gh-4948, gh-4963)",
 	"mock.php?action=trustedTypesAttributes",
 	function( assert, jQuery, window, document, test ) {
 		var done = assert.async();
 
-		assert.expect( 1 );
+		assert.expect( 2 );
 
 		test.forEach( function( result ) {
 			assert.deepEqual( result.actual, result.expected, result.message );

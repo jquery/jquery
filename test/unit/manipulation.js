@@ -2738,6 +2738,33 @@ QUnit[ includesModule( "ajax" ) ? "test" : "skip" ]( "jQuery._evalUrl (trac-1283
 	jQuery._evalUrl = evalUrl;
 } );
 
+QUnit.test( "appending a script element runs it natively (gh-4963)", function( assert ) {
+	assert.expect( 2 );
+
+	var done = assert.async(),
+		evalUrl = jQuery._evalUrl,
+		script = document.createElement( "script" );
+
+	Globals.register( "testBar" );
+	window.testBar = undefined;
+
+	// Top-level script elements must not go through the AJAX evaluation
+	// path; the browser runs them on insertion.
+	jQuery._evalUrl = function() {
+		assert.ok( false, "jQuery._evalUrl not called for a script element" );
+	};
+
+	script.src = url( "mock.php?action=testbar" );
+	script.onload = script.onerror = function() {
+		jQuery._evalUrl = evalUrl;
+		assert.strictEqual( window.testBar, "bar", "script element executed" );
+		assert.strictEqual( script.async, false, "insertion order preserved" );
+		done();
+	};
+
+	jQuery( "#qunit-fixture" ).append( script );
+} );
+
 QUnit.test( "jQuery.htmlPrefilter (gh-1747)", function( assert ) {
 
 	assert.expect( 5 );
