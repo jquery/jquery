@@ -1350,7 +1350,7 @@ QUnit.test( "jQuery.isEmptyObject", function( assert ) {
 } );
 
 QUnit.test( "jQuery.parseHTML", function( assert ) {
-	assert.expect( 23 );
+	assert.expect( 26 );
 
 	var html, nodes;
 
@@ -1377,6 +1377,25 @@ QUnit.test( "jQuery.parseHTML", function( assert ) {
 	html += "<div></div>";
 	assert.equal( jQuery.parseHTML( html )[ 0 ].nodeName.toLowerCase(), "div", "Preserve non-script nodes" );
 	assert.equal( jQuery.parseHTML( html, true )[ 0 ].nodeName.toLowerCase(), "script", "Preserve script position" );
+
+	html = "<template><script>undefined()</script><div></div></template>";
+	assert.equal(
+		jQuery.parseHTML( html )[ 0 ].content.querySelectorAll( "script" ).length,
+		0,
+		"Ignore scripts inside template content by default"
+	);
+	assert.equal(
+		jQuery.parseHTML( html, true )[ 0 ].content.querySelectorAll( "script" ).length,
+		1,
+		"Preserve scripts inside template content when requested"
+	);
+	html = "<template><template><script>undefined()</script></template></template>";
+	assert.equal(
+		jQuery.parseHTML( html )[ 0 ].content.querySelector( "template" )
+			.content.querySelectorAll( "script" ).length,
+		0,
+		"Ignore scripts inside nested template content by default"
+	);
 
 	assert.equal( jQuery.parseHTML( "text" )[ 0 ].nodeType, 3, "Parsing text returns a text node" );
 	assert.equal( jQuery.parseHTML( "\t<div></div>" )[ 0 ].nodeValue, "\t", "Preserve leading whitespace" );
