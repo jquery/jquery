@@ -573,6 +573,34 @@ QUnit.test( "queued empty show step waits for its duration before the next queue
 	this.clock.tick( duration );
 } );
 
+QUnit.test( "empty hide step notifies final progress only once (gh-3498)", function( assert ) {
+	assert.expect( 3 );
+
+	var duration = fxInterval * 10,
+		elem = jQuery( "#foo" ).hide(),
+		finalProgress = 0,
+		doneCount = 0;
+
+	elem.hide( {
+		duration: duration,
+		progress: function( anim, percent, remaining ) {
+			if ( percent === 1 && remaining === 0 ) {
+				finalProgress++;
+			}
+		},
+		complete: function() {
+			doneCount++;
+		}
+	} );
+
+	this.clock.tick( duration - 1 );
+	assert.strictEqual( finalProgress, 0, "final progress has not fired before duration elapses" );
+
+	this.clock.tick( fxInterval * 2 );
+	assert.strictEqual( finalProgress, 1, "final progress fires once on completion" );
+	assert.strictEqual( doneCount, 1, "complete callback fires once" );
+} );
+
 QUnit.test( "animate duration 0", function( assert ) {
 	assert.expect( 11 );
 
