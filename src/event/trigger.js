@@ -4,6 +4,7 @@ import { dataPriv } from "../data/var/dataPriv.js";
 import { acceptData } from "../data/var/acceptData.js";
 import { hasOwn } from "../var/hasOwn.js";
 import { isWindow } from "../var/isWindow.js";
+import { matchNamespaces } from "./matchNamespaces.js";
 
 import "../event.js";
 
@@ -35,7 +36,7 @@ jQuery.extend( jQuery.event, {
 
 		if ( type.indexOf( "." ) > -1 ) {
 
-			// Namespaced trigger; create a regexp to match event type in handle()
+			// Namespaced trigger; match event namespaces in handle()
 			namespaces = type.split( "." );
 			type = namespaces.shift();
 			namespaces.sort();
@@ -51,7 +52,11 @@ jQuery.extend( jQuery.event, {
 		event.isTrigger = onlyHandlers ? 2 : 3;
 		event.namespace = namespaces.join( "." );
 		event.rnamespace = event.namespace ?
-			new RegExp( "(^|\\.)" + namespaces.join( "\\.(?:.*\\.|)" ) + "(\\.|$)" ) :
+			{
+				test: function( namespace ) {
+					return matchNamespaces( namespace, namespaces );
+				}
+			} :
 			null;
 
 		// Clean up the event in case it is being reused

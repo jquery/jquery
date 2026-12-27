@@ -7,6 +7,7 @@ import { isIE } from "./var/isIE.js";
 import { acceptData } from "./data/var/acceptData.js";
 import { dataPriv } from "./data/var/dataPriv.js";
 import { nodeName } from "./core/nodeName.js";
+import { matchNamespaces } from "./event/matchNamespaces.js";
 
 import "./core/init.js";
 import "./selector.js";
@@ -230,8 +231,7 @@ jQuery.event = {
 			special = jQuery.event.special[ type ] || {};
 			type = ( selector ? special.delegateType : special.bindType ) || type;
 			handlers = events[ type ] || [];
-			tmp = tmp[ 2 ] &&
-				new RegExp( "(^|\\.)" + namespaces.join( "\\.(?:.*\\.|)" ) + "(\\.|$)" );
+			tmp = Boolean( tmp[ 2 ] );
 
 			// Remove matching events
 			origCount = j = handlers.length;
@@ -240,7 +240,7 @@ jQuery.event = {
 
 				if ( ( mappedTypes || origType === handleObj.origType ) &&
 					( !handler || handler.guid === handleObj.guid ) &&
-					( !tmp || tmp.test( handleObj.namespace ) ) &&
+					( !tmp || matchNamespaces( handleObj.namespace, namespaces ) ) &&
 					( !selector || selector === handleObj.selector ||
 						selector === "**" && handleObj.selector ) ) {
 					handlers.splice( j, 1 );
