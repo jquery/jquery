@@ -1394,6 +1394,29 @@ QUnit.test( "jQuery.parseHTML", function( assert ) {
 	assert.ok( jQuery.parseHTML( "<#if><tr><p>This is a test.</p></tr><#/if>" ) || true, "Garbage input should not cause error" );
 } );
 
+QUnit.testUnlessIE( "jQuery.parseHTML - scripts inside template contents",
+	function( assert ) {
+		assert.expect( 4 );
+
+		var html = "<template><script>undefined()</script></template>";
+
+		assert.strictEqual( jQuery.parseHTML( html )[ 0 ].outerHTML, "<template></template>",
+			"Ignore scripts in template contents by default" );
+		assert.strictEqual( jQuery.parseHTML( html, true )[ 0 ].outerHTML, html,
+			"Preserve scripts in template contents when requested" );
+
+		html = "<template><div><template><script>undefined()</script>" +
+			"</template></div></template>";
+		assert.strictEqual( jQuery.parseHTML( html )[ 0 ].outerHTML,
+			"<template><div><template></template></div></template>",
+			"Ignore scripts in nested template contents by default" );
+
+		html = "<template><script type=\"text/template\">x</script></template>";
+		assert.strictEqual( jQuery.parseHTML( html )[ 0 ].outerHTML, html,
+			"Preserve non-executable scripts in template contents" );
+	}
+);
+
 QUnit.test( "jQuery.parseHTML(<a href>) - gh-2965", function( assert ) {
 	assert.expect( 1 );
 

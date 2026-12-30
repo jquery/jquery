@@ -11,6 +11,31 @@ import { isArrayLike } from "../core/isArrayLike.js";
 
 var rhtml = /<|&#?\w+;/;
 
+// `getAll` relies on `querySelectorAll`, which doesn't reach into template
+// contents as they're held in a separate document fragment. Collect the
+// scripts hidden there, at any depth and through nested templates, so that
+// callers asking for executables see them as well.
+function getTemplateScripts( node ) {
+	var content, i,
+		templates = jQuery.merge( [], getAll( node, "template" ) ),
+		scripts = [];
+
+	for ( i = 0; i < templates.length; i++ ) {
+
+		// Support: IE <=11+
+		// IE has no template element; children of such an unknown element are
+		// regular descendants that `getAll` already covers.
+		content = templates[ i ].content;
+
+		if ( content ) {
+			jQuery.merge( templates, getAll( content, "template" ) );
+			jQuery.merge( scripts, getAll( content, "script" ) );
+		}
+	}
+
+	return scripts;
+}
+
 export function buildFragment( elems, context, scripts, selection, ignored ) {
 	var elem, tmp, tag, wrap, attached, i, j,
 		fragment = context.createDocumentFragment(),
@@ -83,6 +108,11 @@ export function buildFragment( elems, context, scripts, selection, ignored ) {
 
 		// Capture executables
 		if ( scripts ) {
+
+			// Scripts nested in template contents are invisible to `getAll`,
+			// so add them before filtering for executables.
+			tmp = jQuery.merge( jQuery.merge( [], tmp ), getTemplateScripts( elem ) );
+
 			for ( j = 0; j < tmp.length; j++ ) {
 				elem = tmp[ j ];
 				if ( rscriptType.test( elem.type || "" ) ) {
