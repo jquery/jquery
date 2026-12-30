@@ -35,7 +35,7 @@ jQuery.extend( jQuery.event, {
 
 		if ( type.indexOf( "." ) > -1 ) {
 
-			// Namespaced trigger; create a regexp to match event type in handle()
+			// Namespaced trigger; sort the namespaces for efficient comparison
 			namespaces = type.split( "." );
 			type = namespaces.shift();
 			namespaces.sort();
@@ -50,9 +50,6 @@ jQuery.extend( jQuery.event, {
 		// Trigger bitmask: & 1 for native handlers; & 2 for jQuery (always true)
 		event.isTrigger = onlyHandlers ? 2 : 3;
 		event.namespace = namespaces.join( "." );
-		event.rnamespace = event.namespace ?
-			new RegExp( "(^|\\.)" + namespaces.join( "\\.(?:.*\\.|)" ) + "(\\.|$)" ) :
-			null;
 
 		// Clean up the event in case it is being reused
 		event.result = undefined;

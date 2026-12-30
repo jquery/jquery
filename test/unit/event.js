@@ -3633,3 +3633,113 @@ QUnit.test( "duplicate native blur doesn't crash (gh-5459)", function( assert ) 
 		} );
 	}
 } )();
+
+QUnit.test( "event namespaces with RegExp metacharacters are matched literally", function( assert ) {
+	assert.expect( 18 );
+
+	var elem = jQuery( "<div/>" ).appendTo( "#qunit-fixture" ),
+		child = jQuery( "<span/>" ).appendTo( elem ),
+		secretCalls = 0,
+		bracketCalls = 0,
+		pipeCalls = 0,
+		starCalls = 0,
+		delegatedPipeCalls = 0,
+		delegatedSecretCalls = 0,
+		multiTypePipeCalls = 0,
+		multiTypeSecretCalls = 0,
+		dupCalls = 0,
+		emptyDotCalls = 0;
+
+	elem.on( "click.secret", function() {
+		secretCalls++;
+	} );
+	elem.on( "click.[", function() {
+		bracketCalls++;
+	} );
+	elem.on( "click.foo|secret", function() {
+		pipeCalls++;
+	} );
+	elem.on( "click.a*", function() {
+		starCalls++;
+	} );
+
+	// Metacharacters like "[" must not throw a RegExp SyntaxError
+	elem.trigger( "click.[" );
+	assert.strictEqual( bracketCalls, 1, "trigger() matches literal '[' namespace" );
+	assert.strictEqual( secretCalls, 0, "trigger('click.[') does not fire unrelated handler" );
+
+	// Alternation and quantifiers must not match unrelated namespaces
+	elem.trigger( "click.foo|secret" );
+	assert.strictEqual( pipeCalls, 1, "trigger() matches literal 'foo|secret' namespace" );
+	assert.strictEqual( secretCalls, 0, "trigger('click.foo|secret') does not fire 'click.secret'" );
+
+	elem.trigger( "click.a*" );
+	assert.strictEqual( starCalls, 1, "trigger() matches literal 'a*' namespace" );
+
+	elem.off( "click.foo|secret" );
+	elem.trigger( "click.foo|secret" );
+	assert.strictEqual( pipeCalls, 1, "off('click.foo|secret') removes the literal 'foo|secret' handler" );
+	elem.trigger( "click.secret" );
+	assert.strictEqual( secretCalls, 1, "off('click.foo|secret') leaves 'click.secret' bound" );
+
+	elem.off( "click.[" );
+	elem.trigger( "click.[" );
+	assert.strictEqual( bracketCalls, 1, "off('click.[') removes literal '[' handler" );
+
+	elem.off( "click.a*" );
+	elem.trigger( "click.a*" );
+	assert.strictEqual( starCalls, 1, "off('click.a*') removes literal 'a*' handler" );
+
+	// Delegated handlers with literal metacharacters
+	elem.on( "click.foo|secret", "span", function() {
+		delegatedPipeCalls++;
+	} );
+	elem.on( "click.secret", "span", function() {
+		delegatedSecretCalls++;
+	} );
+	child.trigger( "click.foo|secret" );
+	assert.strictEqual( delegatedPipeCalls, 1, "delegated trigger() matches literal 'foo|secret'" );
+	assert.strictEqual( delegatedSecretCalls, 0, "delegated trigger() does not match unrelated 'secret'" );
+	elem.off( "click.foo|secret", "span" );
+	child.trigger( "click.foo|secret" );
+	child.trigger( "click.secret" );
+	assert.strictEqual( delegatedPipeCalls, 1, "delegated off('click.foo|secret') removes literal handler" );
+	assert.strictEqual( delegatedSecretCalls, 1, "delegated off('click.foo|secret') preserves 'secret'" );
+
+	// Namespace-only off() across multiple event types
+	elem.on( "custom1.foo|secret custom2.foo|secret", function() {
+		multiTypePipeCalls++;
+	} );
+	elem.on( "custom1.secret custom2.secret", function() {
+		multiTypeSecretCalls++;
+	} );
+	elem.off( ".foo|secret" );
+	elem.trigger( "custom1.foo|secret" ).trigger( "custom2.foo|secret" );
+	elem.trigger( "custom1.secret" ).trigger( "custom2.secret" );
+	assert.strictEqual( multiTypePipeCalls, 0, "namespace-only off('.foo|secret') removes matching types" );
+	assert.strictEqual( multiTypeSecretCalls, 2, "namespace-only off('.foo|secret') preserves unrelated types" );
+
+	// Duplicate and empty namespace components
+	elem.on( "dup.a.a", function() {
+		dupCalls++;
+	} );
+	elem.trigger( "dup.a.a" );
+	elem.off( "dup.a.a" );
+	elem.trigger( "dup.a.a" );
+	assert.strictEqual( dupCalls, 1, "duplicate namespace components match and unbind cleanly" );
+
+	elem.on( "dot..a", function() {
+		emptyDotCalls++;
+	} );
+	elem.trigger( "dot..a" );
+	elem.off( "dot..a" );
+	elem.trigger( "dot..a" );
+	assert.strictEqual( emptyDotCalls, 1, "empty namespace components match and unbind cleanly" );
+
+	// Invalid explicit event.namespace values still throw instead of expanding dispatch
+	assert.throws( function() {
+		var badEvent = jQuery.Event( "custom1" );
+		badEvent.namespace = false;
+		elem.trigger( badEvent );
+	}, TypeError, "invalid non-string event.namespace throws TypeError" );
+} );
