@@ -7,12 +7,10 @@ import { isIE } from "./var/isIE.js";
 import { acceptData } from "./data/var/acceptData.js";
 import { dataPriv } from "./data/var/dataPriv.js";
 import { nodeName } from "./core/nodeName.js";
-import { matchNamespaces } from "./event/matchNamespaces.js";
+import { isSupersetOf } from "./event/isSupersetOf.js";
 
 import "./core/init.js";
 import "./selector.js";
-
-var rtypenamespace = /^([^.]*)(?:\.(.+)|)/;
 
 function returnTrue() {
 	return true;
@@ -91,7 +89,7 @@ jQuery.event = {
 
 	add: function( elem, types, handler, data, selector ) {
 
-		var handleObjIn, eventHandle, tmp,
+		var handleObjIn, eventHandle,
 			events, t, handleObj,
 			special, handlers, type, namespaces, origType,
 			elemData = dataPriv.get( elem );
@@ -137,9 +135,9 @@ jQuery.event = {
 		types = ( types || "" ).match( rnothtmlwhite ) || [ "" ];
 		t = types.length;
 		while ( t-- ) {
-			tmp = rtypenamespace.exec( types[ t ] ) || [];
-			type = origType = tmp[ 1 ];
-			namespaces = ( tmp[ 2 ] || "" ).split( "." ).sort();
+			namespaces = types[ t ].split( "." );
+			type = origType = namespaces.shift();
+			namespaces.sort();
 
 			// There *must* be a type, no attaching namespace-only handlers
 			if ( !type ) {
@@ -203,7 +201,7 @@ jQuery.event = {
 	// Detach an event or set of events from an element
 	remove: function( elem, types, handler, selector, mappedTypes ) {
 
-		var j, origCount, tmp,
+		var j, origCount,
 			events, t, handleObj,
 			special, handlers, type, namespaces, origType,
 			elemData = dataPriv.hasData( elem ) && dataPriv.get( elem );
@@ -216,9 +214,9 @@ jQuery.event = {
 		types = ( types || "" ).match( rnothtmlwhite ) || [ "" ];
 		t = types.length;
 		while ( t-- ) {
-			tmp = rtypenamespace.exec( types[ t ] ) || [];
-			type = origType = tmp[ 1 ];
-			namespaces = ( tmp[ 2 ] || "" ).split( "." ).sort();
+			namespaces = types[ t ].split( "." );
+			type = origType = namespaces.shift();
+			namespaces.sort();
 
 			// Unbind all events (on this namespace, if provided) for the element
 			if ( !type ) {
@@ -231,7 +229,6 @@ jQuery.event = {
 			special = jQuery.event.special[ type ] || {};
 			type = ( selector ? special.delegateType : special.bindType ) || type;
 			handlers = events[ type ] || [];
-			tmp = Boolean( tmp[ 2 ] );
 
 			// Remove matching events
 			origCount = j = handlers.length;
@@ -240,7 +237,8 @@ jQuery.event = {
 
 				if ( ( mappedTypes || origType === handleObj.origType ) &&
 					( !handler || handler.guid === handleObj.guid ) &&
-					( !tmp || matchNamespaces( handleObj.namespace, namespaces ) ) &&
+					( !namespaces.length || handleObj.namespace &&
+						isSupersetOf( handleObj.namespace.split( "." ), namespaces ) ) &&
 					( !selector || selector === handleObj.selector ||
 						selector === "**" && handleObj.selector ) ) {
 					handlers.splice( j, 1 );
@@ -318,8 +316,9 @@ jQuery.event = {
 
 				// If the event is namespaced, then each handler is only invoked if it is
 				// specially universal or its namespaces are a superset of the event's.
-				if ( !event.rnamespace || handleObj.namespace === false ||
-					event.rnamespace.test( handleObj.namespace ) ) {
+				if ( !event.namespace || handleObj.namespace === false ||
+					isSupersetOf( handleObj.namespace.split( "." ),
+						event.namespace.split( "." ) ) ) {
 
 					event.handleObj = handleObj;
 					event.data = handleObj.data;
