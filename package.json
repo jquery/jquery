@@ -113,7 +113,6 @@
     "@swc/core": "1.16.22",
     "archiver": "8.0.0",
     "bootstrap": "5.3.9",
-    "colors": "1.4.0",
     "commitplease": "3.2.0",
     "concurrently": "10.0.7",
     "core-js-bundle": "3.51.0",
